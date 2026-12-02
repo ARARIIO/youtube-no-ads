@@ -1,6 +1,6 @@
 import Foundation
 
-enum NavigationDecision: Equatable {
+nonisolated enum NavigationDecision: Equatable {
     case allow
     case openInSafari(URL)
 }

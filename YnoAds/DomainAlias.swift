@@ -53,9 +53,76 @@ nonisolated enum DomainAlias {
 nonisolated enum FilterText {
     static let videoException = "@@||googlevideo.com/videoplayback^"
 
+    private static let unsupportedMarkers = [
+        ",replace=", "$replace",
+        ",redirect-rule=", "$redirect-rule",
+        ",redirect=", "$redirect=",
+        ",uritransform=", "$uritransform",
+        ",header=", "$header=",
+        ",strict1p", "$strict1p",
+        ",strict3p", "$strict3p",
+        ",to="
+    ]
+
+    static func isSupported(_ line: String) -> Bool {
+        let trimmed = line.trimmingCharacters(in: .whitespaces)
+        if trimmed.isEmpty || trimmed.hasPrefix("!") {
+            return true
+        }
+        for marker in unsupportedMarkers where line.contains(marker) {
+            return false
+        }
+        if hasShortDomain(trimmed) || hasUnsupportedRegex(trimmed) {
+            return false
+        }
+        return true
+    }
+
+    /// Safari rejects a domain token shorter than two characters. `*` is that token.
+    private static func hasShortDomain(_ line: String) -> Bool {
+        guard let hash = line.firstIndex(of: "#") else {
+            return false
+        }
+        for token in line[..<hash].split(separator: ",") {
+            var name = token.trimmingCharacters(in: .whitespaces)
+            if name.hasPrefix("~") {
+                name.removeFirst()
+            }
+            if name.count < 2 {
+                return true
+            }
+        }
+        return false
+    }
+
+    /// `(?:` is a quantifier in Safari's checker, so those patterns never compile.
+    private static func hasUnsupportedRegex(_ line: String) -> Bool {
+        guard line.hasPrefix("/") else {
+            return false
+        }
+        var index = line.index(after: line.startIndex)
+        while index < line.endIndex {
+            if line[index] == "\\" {
+                guard let next = line.index(index, offsetBy: 2, limitedBy: line.endIndex) else {
+                    return false
+                }
+                index = next
+                continue
+            }
+            if line[index] == "/" {
+                let pattern = line[line.index(after: line.startIndex)..<index]
+                return pattern.contains("(?:")
+            }
+            index = line.index(after: index)
+        }
+        return false
+    }
+
     static func prepare(_ raw: String) -> String {
         let aliased = raw.split(separator: "\n", omittingEmptySubsequences: false)
-            .map { DomainAlias.alias(String($0)) }
+            .map { String($0) }
+            .filter(isSupported)
+            .map { DomainAlias.alias($0) }
             .joined(separator: "\n")
         if aliased.contains(videoException) {
             return aliased.hasSuffix("\n") ? aliased : aliased + "\n"

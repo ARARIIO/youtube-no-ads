@@ -6,7 +6,7 @@ import JavaScriptCore
 import os
 import WebKit
 
-private let filterLog = Logger(subsystem: "dev.lenta.app", category: "filters")
+private nonisolated let filterLog = Logger(subsystem: "dev.ynoads.app", category: "filters")
 
 enum FilterNotice: Equatable, Sendable {
     case applied
@@ -66,7 +66,7 @@ private struct ListCandidate: Sendable {
 nonisolated private enum ListSources {
     static let primaryURL = URL(string: "https://ublockorigin.github.io/uAssetsCDN/filters/quick-fixes.txt")!
     static let fallbackURL = URL(string: "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/quick-fixes.txt")!
-    static let ruleListIdentifier = "lenta-quick-fixes"
+    static let ruleListIdentifier = "ynoads-quick-fixes"
 
     static func collect() async -> [ListCandidate] {
         let bundle = bundled()
@@ -157,7 +157,7 @@ nonisolated private enum ListSources {
         guard let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
             return nil
         }
-        let directory = base.appendingPathComponent("lenta", isDirectory: true)
+        let directory = base.appendingPathComponent("ynoads", isDirectory: true)
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             return directory
@@ -292,6 +292,158 @@ nonisolated private enum ListBuilder {
     }
 }
 
+nonisolated enum PlaybackKeepAlive {
+    static let logMessage = "ynoadsLog"
+
+    /// While the system player is fullscreen, Picture in Picture stays off so the
+    /// Home indicator does not start the illegal fullscreen exit. The window is
+    /// opened once after that player has already closed.
+    static let source = """
+    (function(){
+    var host = String(location.hostname || "").toLowerCase();
+    var youtube = host === "youtube.com" || host.endsWith(".youtube.com");
+    var embedded = host === "youtube-nocookie.com" || host.endsWith(".youtube-nocookie.com");
+    if (!youtube && !embedded) return;
+    function report(reason) {
+      var parts = [];
+      visit(document, parts);
+      var text = reason + " vis=" + document.visibilityState + (parts.length ? " [" + parts.join(" | ") + "]" : " videos=0");
+      try { window.webkit.messageHandlers.ynoadsLog.postMessage(text.slice(0, 700)); } catch (logError) {}
+    }
+    function describe(video) {
+      return "mode=" + (video.webkitPresentationMode || "")
+        + " fs=" + (video.webkitDisplayingFullscreen ? "1" : "0")
+        + " paused=" + (video.paused ? "1" : "0")
+        + " t=" + Math.round(video.currentTime || 0);
+    }
+    function visit(node, parts) {
+      if (!node || !node.querySelectorAll) return;
+      var videos = node.querySelectorAll("video");
+      for (var i = 0; i < videos.length; i++) {
+        if (parts) parts.push(describe(videos[i]));
+        watch(videos[i]);
+        if (videos[i].webkitDisplayingFullscreen) videos[i].setAttribute("disablePictureInPicture", "");
+      }
+      var all = node.querySelectorAll("*");
+      for (var j = 0; j < all.length; j++) {
+        if (all[j].shadowRoot) visit(all[j].shadowRoot, parts);
+      }
+    }
+    function chosen() {
+      var best = null;
+      function consider(node) {
+        if (!node || !node.querySelectorAll) return;
+        var videos = node.querySelectorAll("video");
+        for (var i = 0; i < videos.length; i++) {
+          var video = videos[i];
+          if (video.currentTime === 0 && video.paused) continue;
+          if (!best || video.clientWidth > best.clientWidth) best = video;
+        }
+        var all = node.querySelectorAll("*");
+        for (var j = 0; j < all.length; j++) if (all[j].shadowRoot) consider(all[j].shadowRoot);
+      }
+      consider(document);
+      return best;
+    }
+    function watch(video) {
+      if (!video || video.__ynoadsWatched) return;
+      video.__ynoadsWatched = true;
+      video.addEventListener("webkitbeginfullscreen", function() {
+        video.setAttribute("disablePictureInPicture", "");
+        report("begin-fs");
+      });
+      video.addEventListener("webkitpresentationmodechanged", function() { report("mode"); });
+      video.addEventListener("webkitendfullscreen", function() { report("end-fs"); });
+      video.addEventListener("pause", function() { report("pause-event"); });
+    }
+    window.__ynoadsOpenPip = function() {
+      var video = chosen();
+      report("open-pip");
+      if (!video) return;
+      video.removeAttribute("disablePictureInPicture");
+      try {
+        if (video.webkitSupportsPresentationMode && video.webkitSupportsPresentationMode("picture-in-picture")) {
+          video.webkitSetPresentationMode("picture-in-picture");
+        }
+      } catch (pipError) {}
+      if (video.paused && !video.ended) {
+        var pending = video.play();
+        if (pending && pending.catch) pending.catch(function() {});
+      }
+      report("open-pip-done");
+    };
+    window.__ynoadsReport = function() {
+      window.__ynoadsLeaving = true;
+      report("swift");
+    };
+    report("ready");
+    setInterval(function() { visit(document, null); }, 400);
+    })();
+    """
+
+    static let nudge = """
+    (function(){
+    var host = String(location.hostname || "").toLowerCase();
+    var youtube = host === "youtube.com" || host.endsWith(".youtube.com");
+    var embedded = host === "youtube-nocookie.com" || host.endsWith(".youtube-nocookie.com");
+    if (!youtube && !embedded) return;
+    var started = false;
+    var entered = false;
+    function first(node) {
+      if (!node || !node.querySelectorAll) return null;
+      var videos = node.querySelectorAll("video");
+      var best = null;
+      for (var i = 0; i < videos.length; i++) {
+        if (!best || videos[i].clientWidth > best.clientWidth) best = videos[i];
+      }
+      var all = node.querySelectorAll("*");
+      for (var j = 0; j < all.length; j++) {
+        if (!all[j].shadowRoot) continue;
+        var nested = first(all[j].shadowRoot);
+        if (nested && (!best || nested.clientWidth > best.clientWidth)) best = nested;
+      }
+      return best;
+    }
+    function tick() {
+      var video = first(document);
+      if (!video) { document.title = "ynoads none"; return; }
+      if (!started && video.paused) {
+        var pending = video.play();
+        if (pending && pending.catch) pending.catch(function(){});
+      }
+      if (!entered && !video.paused && video.currentTime > 0) {
+        started = true;
+        entered = true;
+        try { video.webkitEnterFullscreen(); } catch (enterError) {}
+      }
+      document.title = "ynoads " + (video.paused ? "paused" : "playing")
+        + " mode=" + (video.webkitPresentationMode || "")
+        + " fs=" + (video.webkitDisplayingFullscreen ? "1" : "0")
+        + " t=" + Math.round(video.currentTime || 0)
+        + " guard=" + (window.__ynoadsGuard || "-");
+    }
+    tick();
+    setInterval(tick, 1000);
+    })();
+    """
+
+    static let play = """
+    (function(){
+    var video = document.querySelector("video");
+    if (!video) return;
+    var pending = video.play();
+    if (pending && pending.catch) pending.catch(function() {});
+    })();
+    """
+
+    static let pause = """
+    (function(){
+    var video = document.querySelector("video");
+    if (video) video.pause();
+    })();
+    """
+}
+
 nonisolated enum UserScriptBuilder {
     static func guardOnly() -> String {
         wrap(body: "")
@@ -318,7 +470,7 @@ nonisolated enum UserScriptBuilder {
         if (!youtube && !embedded) return;
         try {
         \(body)
-        } catch (lentaError) {}
+        } catch (ynoadsError) {}
         })();
         """
     }
@@ -338,12 +490,12 @@ nonisolated private enum ScriptletRuntime {
         context?.exceptionHandler = { _, exception in
             failure.message = exception?.toString()
         }
-        context?.evaluateScript("var lentaPayload = \(json);\n\(library)\nvar lentaOutput = globalThis.lentaBuildScriptlets(lentaPayload);")
+        context?.evaluateScript("var ynoadsPayload = \(json);\n\(library)\nvar ynoadsOutput = globalThis.ynoadsBuildScriptlets(ynoadsPayload);")
         if let message = failure.message {
             filterLog.error("Scriptlet runtime error: \(message, privacy: .public)")
             return nil
         }
-        return context?.objectForKeyedSubscript("lentaOutput")?.toString() ?? ""
+        return context?.objectForKeyedSubscript("ynoadsOutput")?.toString() ?? ""
     }
 
     private static func librarySource() -> String? {

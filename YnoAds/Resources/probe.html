@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>probe starting</title>
+</head>
+<body style="margin:0;background:#111;color:#fff;font:18px -apple-system,sans-serif">
+<video id="v" playsinline loop src="probe.mp4" style="width:100%;height:70vh;background:#000"></video>
+<p id="s" style="margin:12px">starting</p>
+<script>
+var video = document.getElementById("v");
+function status() {
+  document.title = [
+    video.paused ? "paused" : "playing",
+    "mode=" + (video.webkitPresentationMode || ""),
+    "fs=" + (video.webkitDisplayingFullscreen ? "1" : "0"),
+    "muted=" + (video.muted ? "1" : "0"),
+    "t=" + Math.round(video.currentTime || 0)
+  ].join(" ");
+  document.getElementById("s").textContent = document.title;
+}
+function enterFullscreen() {
+  try { video.webkitEnterFullscreen(); } catch (error) {}
+  status();
+}
+video.addEventListener("click", enterFullscreen);
+video.addEventListener("playing", function() {
+  status();
+  setTimeout(enterFullscreen, 600);
+});
+setInterval(status, 500);
+video.muted = false;
+var pending = video.play();
+if (pending && pending.then) {
+  pending.then(status, function() {
+    video.muted = true;
+    var retry = video.play();
+    if (retry && retry.then) retry.then(function() { video.muted = false; status(); }, status);
+  });
+}
+</script>
+</body>
+</html>

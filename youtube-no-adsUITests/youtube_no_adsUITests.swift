@@ -23,14 +23,52 @@ final class youtube_no_adsUITests: XCTestCase {
     }
 
     @MainActor
-    func testExample() throws {
-        // UI tests must launch the application that they test.
+    func testProbeKeepsPlayingAfterBackground() throws {
         let app = XCUIApplication()
+        app.launchArguments = ["-PlaybackProbe"]
         app.launch()
 
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
-        // XCUIAutomation Documentation
-        // https://developer.apple.com/documentation/xcuiautomation
+        let status = app.staticTexts["ynoads-probe-status"]
+        XCTAssertTrue(status.waitForExistence(timeout: 25))
+
+        let playing = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "playing", "fs=1"),
+            object: status
+        )
+        XCTAssertEqual(XCTWaiter().wait(for: [playing], timeout: 20), .completed)
+
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertNotEqual(app.state, .notRunning)
+
+        app.activate()
+        XCTAssertTrue(status.waitForExistence(timeout: 10))
+        let back = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label CONTAINS %@", "fs=1"),
+            object: status
+        )
+        XCTAssertEqual(XCTWaiter().wait(for: [back], timeout: 10), .completed)
+    }
+
+    @MainActor
+    func testNativeFullscreenSurvivesBackground() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-NativeFullscreen"]
+        app.launch()
+
+        let status = app.staticTexts["ynoads-probe-status"]
+        XCTAssertTrue(status.waitForExistence(timeout: 25))
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
+
+        let fullscreen = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label CONTAINS %@", "fs=1"),
+            object: status
+        )
+        XCTAssertEqual(XCTWaiter().wait(for: [fullscreen], timeout: 15), .completed)
+
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 4)
+        XCTAssertNotEqual(app.state, .notRunning)
     }
 
     @MainActor

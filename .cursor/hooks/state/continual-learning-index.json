@@ -1,8 +1,14 @@
 {
   "version": 1,
   "transcripts": {
+    "/Users/artur/.grok/agent-host-daemon/projects/Users-artur-Projects-youtube-no-ads/agent-transcripts/ab605da2-a109-4623-8548-5e6b81a5aac2/ab605da2-a109-4623-8548-5e6b81a5aac2.jsonl": {
+      "mtimeMs": 1796196325781
+    },
     "/Users/artur/.grok/agent-host-daemon/projects/Users-artur-Projects-youtube-no-ads/agent-transcripts/ab605da2-a109-4623-8548-5e6b81a5aac2/subagents/fbc210c6-831b-4663-82a0-6e33d2772e98.jsonl": {
-      "mtimeMs": 1796194001372
+      "mtimeMs": 1796194015140
+    },
+    "/Users/artur/.grok/agent-host-daemon/projects/Users-artur-Projects-youtube-no-ads/agent-transcripts/ab605da2-a109-4623-8548-5e6b81a5aac2/subagents/de834529-a9c7-4aa0-b6d8-1ba595dfe634.jsonl": {
+      "mtimeMs": 1796196670389
     }
   }
 }

@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import Lenta
+@testable import YnoAds
 
 struct DomainAliasTests {
     @Test func aliasesWwwScriptletWithoutTouchingArguments() {
@@ -43,6 +43,14 @@ struct DomainAliasTests {
         #expect(script?.contains("if (!youtube && !embedded) return;") == true)
         #expect(script?.contains("adPlacements") == true)
         #expect(script?.contains("accounts.google.com") == false)
+    }
+
+    @Test func edgeSwipeGoesBackFromEitherSide() {
+        #expect(PageGestures.shouldGoBack(fromLeftEdge: true, translationX: 80, canGoBack: true))
+        #expect(PageGestures.shouldGoBack(fromLeftEdge: false, translationX: -80, canGoBack: true))
+        #expect(PageGestures.shouldGoBack(fromLeftEdge: true, translationX: 10, canGoBack: true) == false)
+        #expect(PageGestures.shouldGoBack(fromLeftEdge: false, translationX: -80, canGoBack: false) == false)
+        #expect(PageGestures.pullSource.contains(PageGestures.refreshMessage))
     }
 
     @Test func externalLinksLeaveTheApp() {

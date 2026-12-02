@@ -18536,7 +18536,7 @@ ${code}
     if (alias) list.push(alias);
     return [...new Set(list)];
   }
-  globalThis.lentaBuildScriptlets = function lentaBuildScriptlets(items) {
+  globalThis.ynoadsBuildScriptlets = function ynoadsBuildScriptlets(items) {
     const parts = [];
     for (const item of items) {
       const args = Array.isArray(item.args) ? item.args : [];
