@@ -72,14 +72,6 @@ struct PlayerScreen: View {
                     try? await webView.evaluateJavaScript("window.__ynoadsReport && window.__ynoadsReport()")
                 }
             }
-            if phase == .background {
-                webView.configuration.allowsPictureInPictureMediaPlayback = true
-                PlaybackLog.line("pip-capability on")
-                Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(800))
-                    try? await webView.evaluateJavaScript("window.__ynoadsOpenPip && window.__ynoadsOpenPip()")
-                }
-            }
         }
     }
 }

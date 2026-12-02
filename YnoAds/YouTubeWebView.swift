@@ -150,10 +150,6 @@ final class YouTubeWebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessa
             }
             if message.name == PlaybackKeepAlive.logMessage, let text = message.body as? String {
                 PlaybackLog.line(text)
-                if text.hasPrefix("begin-fs") {
-                    page?.configuration.allowsPictureInPictureMediaPlayback = false
-                    PlaybackLog.line("pip-capability off")
-                }
             }
         }
     }

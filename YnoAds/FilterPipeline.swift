@@ -295,9 +295,7 @@ nonisolated private enum ListBuilder {
 nonisolated enum PlaybackKeepAlive {
     static let logMessage = "ynoadsLog"
 
-    /// While the system player is fullscreen, Picture in Picture stays off so the
-    /// Home indicator does not start the illegal fullscreen exit. The window is
-    /// opened once after that player has already closed.
+    /// Logs the player. Fullscreen and Picture in Picture stay with the system player.
     static let source = """
     (function(){
     var host = String(location.hostname || "").toLowerCase();
@@ -322,62 +320,23 @@ nonisolated enum PlaybackKeepAlive {
       for (var i = 0; i < videos.length; i++) {
         if (parts) parts.push(describe(videos[i]));
         watch(videos[i]);
-        if (videos[i].webkitDisplayingFullscreen) videos[i].setAttribute("disablePictureInPicture", "");
       }
       var all = node.querySelectorAll("*");
       for (var j = 0; j < all.length; j++) {
         if (all[j].shadowRoot) visit(all[j].shadowRoot, parts);
       }
     }
-    function chosen() {
-      var best = null;
-      function consider(node) {
-        if (!node || !node.querySelectorAll) return;
-        var videos = node.querySelectorAll("video");
-        for (var i = 0; i < videos.length; i++) {
-          var video = videos[i];
-          if (video.currentTime === 0 && video.paused) continue;
-          if (!best || video.clientWidth > best.clientWidth) best = video;
-        }
-        var all = node.querySelectorAll("*");
-        for (var j = 0; j < all.length; j++) if (all[j].shadowRoot) consider(all[j].shadowRoot);
-      }
-      consider(document);
-      return best;
-    }
     function watch(video) {
       if (!video || video.__ynoadsWatched) return;
       video.__ynoadsWatched = true;
-      video.addEventListener("webkitbeginfullscreen", function() {
-        video.setAttribute("disablePictureInPicture", "");
-        report("begin-fs");
-      });
+      video.addEventListener("webkitbeginfullscreen", function() { report("begin-fs"); });
       video.addEventListener("webkitpresentationmodechanged", function() { report("mode"); });
       video.addEventListener("webkitendfullscreen", function() { report("end-fs"); });
       video.addEventListener("pause", function() { report("pause-event"); });
     }
-    window.__ynoadsOpenPip = function() {
-      var video = chosen();
-      report("open-pip");
-      if (!video) return;
-      video.removeAttribute("disablePictureInPicture");
-      try {
-        if (video.webkitSupportsPresentationMode && video.webkitSupportsPresentationMode("picture-in-picture")) {
-          video.webkitSetPresentationMode("picture-in-picture");
-        }
-      } catch (pipError) {}
-      if (video.paused && !video.ended) {
-        var pending = video.play();
-        if (pending && pending.catch) pending.catch(function() {});
-      }
-      report("open-pip-done");
-    };
-    window.__ynoadsReport = function() {
-      window.__ynoadsLeaving = true;
-      report("swift");
-    };
+    window.__ynoadsReport = function() { report("swift"); };
     report("ready");
-    setInterval(function() { visit(document, null); }, 400);
+    setInterval(function() { visit(document, null); }, 500);
     })();
     """
 

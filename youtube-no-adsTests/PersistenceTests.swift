@@ -100,9 +100,9 @@ struct PersistenceTests {
 
     @Test func playbackScriptDoesNotDrivePictureInPicture() {
         #expect(PlaybackKeepAlive.source.contains("if (!youtube && !embedded) return;"))
-        #expect(PlaybackKeepAlive.source.contains("disablePictureInPicture"))
-        #expect(PlaybackKeepAlive.source.contains("window.__ynoadsOpenPip"))
         #expect(PlaybackKeepAlive.source.contains("webkitEnterFullscreen") == false)
+        #expect(PlaybackKeepAlive.source.contains("webkitSetPresentationMode") == false)
+        #expect(PlaybackKeepAlive.source.contains(".play()") == false)
         #expect(PlaybackKeepAlive.play.contains("querySelector(\"video\")"))
         #expect(PlaybackKeepAlive.pause.contains("video.pause()"))
     }

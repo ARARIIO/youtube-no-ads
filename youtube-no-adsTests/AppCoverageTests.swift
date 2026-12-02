@@ -10,10 +10,10 @@ struct AppCoverageTests {
         #expect(source.contains("if (!youtube && !embedded) return;"))
         #expect(source.contains("ynoadsLog"))
         #expect(source.contains("window.__ynoadsReport"))
-        #expect(source.contains("disablePictureInPicture"))
-        #expect(source.contains("window.__ynoadsOpenPip"))
         #expect(source.contains("webkitEnterFullscreen") == false)
         #expect(source.contains("webkitExitFullscreen") == false)
+        #expect(source.contains("webkitSetPresentationMode") == false)
+        #expect(source.contains(".play()") == false)
         #expect(PlaybackKeepAlive.nudge.contains("webkitExitFullscreen") == false)
         #expect(PlaybackKeepAlive.nudge.contains("playsinline") == false)
     }
